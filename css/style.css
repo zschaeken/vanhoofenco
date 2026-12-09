@@ -15,9 +15,12 @@
   --border:      #dde1f0;
   --shadow:      0 4px 24px rgba(55, 65, 132, 0.10);
   --shadow-lg:   0 8px 40px rgba(55, 65, 132, 0.16);
+  --shadow-xl:   0 18px 50px rgba(37, 45, 94, 0.22);
   --radius:      10px;
   --header-h:    72px;
   --transition:  0.25s ease;
+  /* Deze curve start snel en remt zacht af: dat voelt natuurlijker dan "ease" */
+  --ease-out:    cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* ---------- Reset & Base ---------- */
@@ -28,8 +31,10 @@
 }
 
 html {
-  scroll-behavior: smooth;
   font-size: 16px;
+  /* Ankerlinks stoppen onder de vaste header in plaats van erachter */
+  scroll-padding-top: var(--header-h);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -38,6 +43,7 @@ body {
   background: var(--white);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 img, svg {
@@ -54,6 +60,22 @@ ul {
   list-style: none;
 }
 
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--orange);
+  color: var(--white);
+}
+
+/* Duidelijke focusrand voor wie met het toetsenbord navigeert */
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 /* ---------- Utility ---------- */
 .container {
   width: 100%;
@@ -62,8 +84,28 @@ ul {
   padding: 0 24px;
 }
 
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 3000;
+  background: var(--navy-dark);
+  color: var(--white);
+  padding: 10px 18px;
+  border-radius: 0 0 8px 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: top var(--transition);
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
 .section-tag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -72,11 +114,20 @@ ul {
   margin-bottom: 12px;
 }
 
+.section-tag::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--orange);
+}
+
 .section-title {
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 800;
   color: var(--navy);
   line-height: 1.2;
+  letter-spacing: -0.015em;
   margin-bottom: 8px;
 }
 
@@ -87,6 +138,7 @@ ul {
   max-width: 560px;
 }
 
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -97,22 +149,61 @@ ul {
   font-weight: 600;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: all var(--transition);
+  transition: transform var(--transition), box-shadow var(--transition),
+              background-color var(--transition), border-color var(--transition), color var(--transition);
   white-space: nowrap;
   min-height: 48px;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn svg {
+  flex-shrink: 0;
+  transition: transform 0.3s var(--ease-out);
+}
+
+/* Even indrukken bij het klikken geeft het gevoel van een echte knop */
+.btn:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .btn-primary {
-  color: var(--orange);
+  background: var(--orange);
+  color: var(--white);
   border-color: var(--orange);
+  box-shadow: 0 4px 14px rgba(248, 135, 62, 0.28);
+}
+
+/* Lichtstreep die bij hover over de knop glijdt */
+.btn-primary::after,
+.btn-footer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
 }
 
 .btn-primary:hover {
   background: var(--orange-dark);
   border-color: var(--orange-dark);
-  color: var(--light-bg);
+  color: var(--white);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(248, 135, 62, 0.35);
+  box-shadow: 0 8px 24px rgba(248, 135, 62, 0.4);
+}
+
+.btn-primary:hover::after,
+.btn-footer:hover::after {
+  left: 130%;
+  transition: left 0.6s var(--ease-out);
+}
+
+.btn-primary:hover svg {
+  transform: translateY(-2px) rotate(-6deg);
 }
 
 .btn-outline-white {
@@ -129,10 +220,13 @@ ul {
 .btn-footer {
   color: var(--white);
   background-color: var(--orange);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
 
 .btn-footer:hover {
   background-color: var(--orange-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .btn-outline-navy {
@@ -144,6 +238,21 @@ ul {
   background: var(--navy);
   color: var(--white);
   transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(55, 65, 132, 0.28);
+}
+
+/* De telefoon "rinkelt" kort als je over een belknop gaat */
+.btn-phone:hover svg {
+  animation: ring 0.7s ease;
+}
+
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-16deg); }
+  30% { transform: rotate(14deg); }
+  45% { transform: rotate(-10deg); }
+  60% { transform: rotate(8deg); }
+  75% { transform: rotate(-4deg); }
 }
 
 /* ---------- Header ---------- */
@@ -160,11 +269,11 @@ ul {
   transition: box-shadow var(--transition), background var(--transition);
 }
 
-
-
 #site-header.scrolled {
-  box-shadow: 0 2px 20px rgba(0,0,0,0.25);
-  background: var(--white);
+  box-shadow: 0 2px 24px rgba(37, 45, 94, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
 }
 
 #site-header .container {
@@ -172,6 +281,15 @@ ul {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.header-logo {
+  display: block;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.header-logo:hover {
+  transform: scale(1.04);
 }
 
 .header-logo img {
@@ -183,6 +301,7 @@ ul {
   display: flex;
   align-items: center;
   gap: 32px;
+  margin-left: auto;
 }
 
 .main-nav a {
@@ -191,18 +310,21 @@ ul {
   color: var(--navy);
   transition: color var(--transition);
   position: relative;
-  padding-bottom: 2px;
+  padding: 6px 0;
 }
 
 .main-nav a::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: 0;
   left: 0;
-  width: 0;
+  width: 100%;
   height: 2px;
+  border-radius: 2px;
   background: var(--orange);
-  transition: width var(--transition);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s var(--ease-out);
 }
 
 .main-nav a:hover,
@@ -210,9 +332,48 @@ ul {
   color: var(--navy-dark);
 }
 
+/* De streep groeit van links en verdwijnt naar rechts */
 .main-nav a:hover::after,
 .main-nav a.active::after {
-  width: 100%;
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Taalkeuze */
+.lang-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 50px;
+  background: var(--light-bg);
+  border: 1px solid var(--border);
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 6px 11px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.lang-btn:hover {
+  color: var(--navy-dark);
+}
+
+.lang-btn[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--white);
 }
 
 /* Hamburger */
@@ -232,7 +393,7 @@ ul {
 }
 
 .hamburger:hover {
-  background: rgba(255,255,255,0.1);
+  background: var(--light-bg);
 }
 
 .hamburger span {
@@ -250,20 +411,22 @@ ul {
 
 /* Mobile nav */
 .mobile-nav-overlay {
-  display: none;
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.5);
   z-index: 998;
   opacity: 0;
-  transition: opacity var(--transition);
+  visibility: hidden;
+  transition: opacity var(--transition), visibility 0s linear 0.25s;
 }
 
 .mobile-nav-overlay.open {
-  display: block;
   opacity: 1;
+  visibility: visible;
+  transition: opacity var(--transition);
 }
 
+/* visibility: hidden haalt de links ook uit de tab-volgorde als het menu dicht is */
 .mobile-nav {
   position: fixed;
   top: var(--header-h);
@@ -273,12 +436,15 @@ ul {
   background: var(--navy-dark);
   padding: 16px 24px 24px;
   transform: translateY(-110%);
-  transition: transform 0.3s ease;
+  visibility: hidden;
+  transition: transform 0.3s ease, visibility 0s linear 0.3s;
   box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
 
 .mobile-nav.open {
   transform: translateY(0);
+  visibility: visible;
+  transition: transform 0.3s ease;
 }
 
 .mobile-nav a {
@@ -288,11 +454,13 @@ ul {
   color: rgba(255,255,255,0.85);
   padding: 14px 0;
   border-bottom: 1px solid rgba(255,255,255,0.08);
-  transition: color var(--transition);
+  transition: color var(--transition), padding-left var(--transition);
 }
 
-.mobile-nav a:hover {
+.mobile-nav a:hover,
+.mobile-nav a.active {
   color: var(--orange);
+  padding-left: 6px;
 }
 
 .mobile-nav a:last-child {
@@ -302,6 +470,7 @@ ul {
 /* ---------- Hero ---------- */
 #home {
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--light-bg);
   display: flex;
   align-items: center;
@@ -326,6 +495,7 @@ ul {
   height: 500px;
   border-radius: 50%;
   background: rgba(248, 135, 62, 0.08);
+  animation: drift 14s ease-in-out infinite alternate;
 }
 
 .hero-bg-shapes::after {
@@ -337,6 +507,12 @@ ul {
   height: 360px;
   border-radius: 50%;
   background: rgba(248, 135, 62, 0.05);
+  animation: drift 18s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(-30px, 24px) scale(1.08); }
 }
 
 .hero-inner {
@@ -355,31 +531,20 @@ ul {
   gap: 24px;
 }
 
-.hero-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(248, 135, 62, 0.15);
-  color: var(--orange);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 6px 16px;
-  border-radius: 50px;
-  border: 1px solid rgba(248, 135, 62, 0.25);
-  width: fit-content;
-}
-
 .hero-title {
   font-size: clamp(2rem, 4.5vw, 3.5rem);
   font-weight: 900;
   color: var(--navy);
   line-height: 1.12;
+  letter-spacing: -0.02em;
 }
 
 .hero-title span {
   color: var(--navy-dark);
+}
+
+.hero-title .accent {
+  color: var(--orange);
 }
 
 .hero-desc {
@@ -402,29 +567,96 @@ ul {
   align-items: center;
 }
 
-.hero-image img {
+/* Titel, tekst, knoppen en foto komen na elkaar binnen bij het laden */
+.js .hero-title,
+.js .hero-desc,
+.js .hero-ctas,
+.js .hero-image {
+  animation: fade-up 0.8s var(--ease-out) backwards;
+}
+
+.js .hero-desc  { animation-delay: 0.12s; }
+.js .hero-ctas  { animation-delay: 0.24s; }
+.js .hero-image { animation-delay: 0.2s; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Fotokader (hero + over ons) ---------- */
+.photo-frame {
+  position: relative;
   width: 100%;
   max-width: 520px;
+}
+
+/* Oranje kader achter de foto dat bij hover mee verschuift */
+.photo-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--orange);
+  border-radius: 16px;
+  transform: translate(16px, 16px);
+  opacity: 0.55;
+  transition: transform 0.45s var(--ease-out), opacity 0.45s ease;
+}
+
+.photo-frame-left::before {
+  transform: translate(-16px, 16px);
+}
+
+.photo-frame img {
+  position: relative;
+  width: 100%;
   height: auto;
   aspect-ratio: 520 / 416;
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
   object-fit: cover;
+  transition: transform 0.45s var(--ease-out), box-shadow 0.45s ease;
+}
+
+.photo-frame:hover img {
+  transform: translate(-6px, -6px);
+  box-shadow: var(--shadow-xl);
+}
+
+.photo-frame:hover::before {
+  transform: translate(22px, 22px);
+  opacity: 1;
+}
+
+.photo-frame-left:hover img {
+  transform: translate(6px, -6px);
+}
+
+.photo-frame-left:hover::before {
+  transform: translate(-22px, 22px);
 }
 
 .scroll-hint {
   position: absolute;
-  bottom: 32px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   color: var(--navy);
-  font-size: 0.75rem;
   animation: bounce 2s infinite;
   z-index: 1;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.scroll-hint:hover {
+  background: var(--orange);
+  color: var(--white);
+  animation-play-state: paused;
 }
 
 .scroll-hint svg {
@@ -447,23 +679,26 @@ ul {
   background: var(--white);
 }
 
+/* Flex in plaats van grid: zo staat de laatste rij (3 kaarten) mooi in het midden */
 .services-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 24px;
 }
 
 .service-card {
+  flex: 0 1 calc((100% - 72px) / 4);
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 32px 24px;
-  transition: transform var(--transition), box-shadow var(--transition);
-  border-top: 4px solid transparent;
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s ease, border-color 0.35s ease;
   position: relative;
   overflow: hidden;
 }
 
+/* Oranje balk bovenaan die van links naar rechts invult */
 .service-card::before {
   content: '';
   position: absolute;
@@ -474,16 +709,32 @@ ul {
   background: var(--orange);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--transition);
+  transition: transform 0.4s var(--ease-out);
+}
+
+/* Zachte oranje gloed die de muis volgt (--mx en --my komen uit main.js) */
+.service-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(248, 135, 62, 0.10), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
 }
 
 .service-card:hover {
-  transform: translateY(-6px);
+  transform: translateY(-8px);
   box-shadow: var(--shadow-lg);
+  border-color: rgba(248, 135, 62, 0.35);
 }
 
 .service-card:hover::before {
   transform: scaleX(1);
+}
+
+.service-card:hover::after {
+  opacity: 1;
 }
 
 .service-icon {
@@ -496,12 +747,16 @@ ul {
   justify-content: center;
   margin-bottom: 20px;
   color: var(--orange);
-  transition: background var(--transition);
+  position: relative;
+  z-index: 1;
+  transition: background-color 0.35s ease, color 0.35s ease, transform 0.45s var(--ease-out), box-shadow 0.35s ease;
 }
 
 .service-card:hover .service-icon {
   background: var(--orange);
   color: var(--white);
+  transform: translateY(-2px) rotate(-6deg) scale(1.06);
+  box-shadow: 0 8px 18px rgba(248, 135, 62, 0.35);
 }
 
 .service-card h3 {
@@ -509,12 +764,16 @@ ul {
   font-weight: 700;
   color: var(--navy);
   margin-bottom: 10px;
+  position: relative;
+  z-index: 1;
 }
 
 .service-card p {
   font-size: 1rem;
   color: var(--text-muted);
   line-height: 1.65;
+  position: relative;
+  z-index: 1;
 }
 
 /* ---------- About ---------- */
@@ -537,7 +796,18 @@ ul {
 .about-content {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 24px;
+}
+
+/* De flex-gap van 24px zorgt hier al voor de ruimte, dus de eigen marges gaan eraf.
+   De negatieve marge brengt tag en titel even dicht bij elkaar als in de andere secties. */
+.about-content .section-tag {
+  margin-bottom: -12px;
+}
+
+.about-content .section-title {
+  margin-bottom: 0;
 }
 
 .about-content p {
@@ -545,65 +815,17 @@ ul {
   line-height: 1.75;
 }
 
-.trust-badges {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 8px;
-}
-
-.trust-badge {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--white);
-  border-radius: var(--radius);
-  padding: 16px 20px;
-  box-shadow: var(--shadow);
-  transition: transform var(--transition);
-}
-
-.trust-badge:hover {
-  transform: translateX(4px);
-}
-
-.trust-badge-icon {
-  width: 44px;
-  height: 44px;
-  background: rgba(248, 135, 62, 0.12);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--orange);
-}
-
-.trust-badge-text strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--navy);
-}
-
-.trust-badge-text span {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 .about-image {
   display: flex;
   justify-content: center;
 }
 
-.about-image img {
-  width: 100%;
+.about-image .photo-frame {
   max-width: 480px;
-  height: auto;
+}
+
+.about-image .photo-frame img {
   aspect-ratio: 480 / 365;
-  border-radius: 16px;
-  box-shadow: var(--shadow-lg);
-  object-fit: cover;
 }
 
 /* ---------- Realisaties ---------- */
@@ -636,22 +858,92 @@ ul {
   overflow: hidden;
   aspect-ratio: 4 / 3;
   cursor: zoom-in;
-  box-shadow: var(--shadow);
+  background: var(--navy-dark);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.22);
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s ease;
 }
 
 .gallery-item img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  transition: transform 0.6s var(--ease-out);
 }
 
-.gallery-item:hover img {
-  transform: scale(1.05);
+.gallery-item:hover,
+.gallery-item:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
 }
 
+.gallery-item:hover img,
+.gallery-item:focus-visible img {
+  transform: scale(1.08);
+}
+
+/* Donkere waas van onder met het bijschrift, schuift in bij hover */
 .gallery-overlay {
-  display: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 18px 20px;
+  background: linear-gradient(to top, rgba(37, 45, 94, 0.88) 0%, rgba(37, 45, 94, 0.25) 45%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.gallery-caption {
+  color: var(--white);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding-left: 12px;
+  border-left: 3px solid var(--orange);
+  transform: translateY(14px);
+  transition: transform 0.4s var(--ease-out);
+}
+
+/* Vergrootglas rechtsboven als hint dat je kan klikken */
+.gallery-overlay::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3M11 8v6M8 11h6'/%3E%3C/svg%3E") center / 20px no-repeat;
+  transform: scale(0.5);
+  opacity: 0;
+  transition: transform 0.35s var(--ease-out), opacity 0.35s ease;
+}
+
+.gallery-item:hover .gallery-overlay,
+.gallery-item:focus-visible .gallery-overlay {
+  opacity: 1;
+}
+
+.gallery-item:hover .gallery-caption,
+.gallery-item:focus-visible .gallery-caption {
+  transform: translateY(0);
+}
+
+.gallery-item:hover .gallery-overlay::after,
+.gallery-item:focus-visible .gallery-overlay::after {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Op een touchscreen bestaat hover niet: daar staat het bijschrift altijd zichtbaar */
+@media (hover: none) {
+  .gallery-overlay {
+    opacity: 1;
+  }
+
+  .gallery-caption {
+    transform: none;
+  }
 }
 
 /* ---------- Lightbox ---------- */
@@ -659,81 +951,82 @@ ul {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(0, 0, 0, 0.92);
+  background: rgba(15, 18, 40, 0.94);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 14px;
   padding: 24px;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
 
 .lightbox.open {
   opacity: 1;
-  pointer-events: all;
+  visibility: visible;
+  transition: opacity 0.25s ease;
 }
 
 .lightbox-img {
-  max-width: 90vw;
-  max-height: 85vh;
+  max-width: min(90vw, 1100px);
+  max-height: 78vh;
+  width: auto;
+  height: auto;
   object-fit: contain;
   border-radius: 8px;
   box-shadow: 0 8px 60px rgba(0, 0, 0, 0.5);
   user-select: none;
+  transform: scale(0.96);
+  transition: transform 0.3s var(--ease-out), opacity 0.2s ease;
 }
 
-.lightbox-close {
-  position: fixed;
-  top: 20px;
-  right: 28px;
-  background: none;
-  border: none;
+.lightbox.open .lightbox-img {
+  transform: scale(1);
+}
+
+/* Tijdens het wisselen van foto even vervagen */
+.lightbox-img.switching {
+  opacity: 0;
+}
+
+.lightbox-caption {
   color: var(--white);
-  font-size: 2.2rem;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.75;
-  transition: opacity var(--transition);
-  padding: 4px 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: center;
 }
 
-.lightbox-close:hover {
-  opacity: 1;
+.lightbox-counter {
+  color: rgba(255, 255, 255, 0.6);
+  margin-left: 10px;
+  font-weight: 400;
 }
 
-.gallery-item.gallery-placeholder {
-  background: var(--light-bg);
-  border: 2px dashed var(--border);
-  box-shadow: none;
-  cursor: default;
+.lightbox-btn {
+  position: fixed;
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 50%;
+  color: var(--white);
+  cursor: pointer;
+  transition: background-color var(--transition), transform var(--transition);
 }
 
-.gallery-item.gallery-placeholder:hover img {
-  transform: none;
+.lightbox-btn:hover {
+  background: var(--orange);
+  transform: scale(1.08);
 }
 
-.placeholder-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
-}
-
-.placeholder-inner svg {
-  color: var(--border);
-}
-
-.placeholder-inner span {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
+.lightbox-close { top: 20px; right: 24px; }
+.lightbox-prev  { left: 20px;  top: 50%; margin-top: -24px; }
+.lightbox-next  { right: 20px; top: 50%; margin-top: -24px; }
 
 /* ---------- Contact ---------- */
 #contact {
@@ -749,7 +1042,7 @@ ul {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 48px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .contact-details {
@@ -762,6 +1055,11 @@ ul {
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.contact-item:hover {
+  transform: translateX(6px);
 }
 
 .contact-item-icon {
@@ -774,6 +1072,19 @@ ul {
   justify-content: center;
   flex-shrink: 0;
   color: var(--orange);
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.4s var(--ease-out), box-shadow 0.3s ease;
+}
+
+.contact-item:hover .contact-item-icon {
+  background: var(--orange);
+  color: var(--white);
+  transform: rotate(-6deg) scale(1.05);
+  box-shadow: 0 8px 18px rgba(248, 135, 62, 0.3);
+}
+
+.contact-item-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .contact-item-body strong {
@@ -799,11 +1110,35 @@ ul {
 }
 
 .contact-item-body a:hover {
-  color: var(--orange);
+  color: var(--orange-dark);
+}
+
+.contact-item-body .route-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.contact-item-body .route-link span {
+  font-size: inherit;
+  color: inherit;
+}
+
+.route-link svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.route-link:hover svg {
+  transform: translateX(4px);
 }
 
 .hours-table {
   width: 100%;
+  max-width: 340px;
   border-collapse: collapse;
   font-size: 0.9rem;
   margin-top: 4px;
@@ -835,6 +1170,7 @@ ul {
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 8px;
+  box-shadow: var(--shadow);
 }
 
 .cta-call-block span {
@@ -852,11 +1188,17 @@ ul {
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
-  height: 100%;
   min-height: 400px;
+  transition: box-shadow 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+.contact-map:hover {
+  box-shadow: var(--shadow-xl);
+  transform: translateY(-4px);
 }
 
 .contact-map iframe {
+  display: block;
   width: 100%;
   height: 100%;
   min-height: 400px;
@@ -867,6 +1209,7 @@ ul {
 #site-footer {
   background: var(--white);
   padding: 40px 0;
+  border-top: 1px solid var(--border);
 }
 
 .footer-inner {
@@ -880,12 +1223,19 @@ ul {
 .footer-logo img {
   height: 50px;
   width: auto;
-  opacity: 0.85;  
+  opacity: 0.85;
+  transition: opacity var(--transition), transform 0.3s var(--ease-out);
+}
+
+.footer-logo:hover img {
+  opacity: 1;
+  transform: scale(1.04);
 }
 
 .footer-copy {
   font-size: 0.83rem;
   text-align: center;
+  color: var(--text-muted);
 }
 
 .footer-links {
@@ -897,44 +1247,89 @@ ul {
 .footer-links a {
   font-size: 0.83rem;
   color: var(--navy-dark);
+  position: relative;
   transition: color var(--transition);
 }
 
+.footer-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1.5px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s var(--ease-out);
+}
+
 .footer-links a:hover {
-  color: var(--orange);
+  color: var(--orange-dark);
+}
+
+.footer-links a:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ---------- Naar-boven knop ---------- */
+.back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 900;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.3s ease, transform 0.3s var(--ease-out), background-color var(--transition), visibility 0s linear 0.3s;
+}
+
+.back-to-top.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity 0.3s ease, transform 0.3s var(--ease-out), background-color var(--transition);
+}
+
+.back-to-top:hover {
+  background: var(--orange);
+  transform: translateY(-4px);
 }
 
 /* ---------- Scroll-reveal ---------- */
-.reveal {
+/* Een animatie (geen transition) zodat de vertraging niet blijft hangen op de hover-effecten.
+   "backwards" verbergt het element alleen tijdens de wachttijd, daarna gelden weer de gewone stijlen. */
+.js .reveal:not(.visible) {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
 }
 
-.reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
+.js .reveal.visible {
+  animation: fade-up 0.7s var(--ease-out) backwards;
 }
 
-.reveal-delay-1 { transition-delay: 0.1s; }
-.reveal-delay-2 { transition-delay: 0.2s; }
-.reveal-delay-3 { transition-delay: 0.3s; }
-.reveal-delay-4 { transition-delay: 0.4s; }
-.reveal-delay-5 { transition-delay: 0.5s; }
-.reveal-delay-6 { transition-delay: 0.6s; }
-.reveal-delay-7 { transition-delay: 0.7s; }
-
-/* ---------- Responsive: Medium (≤ 1023px, ≥ 768px) ---------- */
-@media (max-width: 1023px) and (min-width: 768px) {
-  .services-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
+.js .reveal-delay-1.visible { animation-delay: 0.08s; }
+.js .reveal-delay-2.visible { animation-delay: 0.16s; }
+.js .reveal-delay-3.visible { animation-delay: 0.24s; }
+.js .reveal-delay-4.visible { animation-delay: 0.32s; }
 
 /* ---------- Responsive: Tablet (≤ 1023px) ---------- */
 @media (max-width: 1023px) {
-  .services-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .service-card {
+    flex-basis: calc((100% - 24px) / 2);
+  }
+
+  .main-nav {
+    gap: 22px;
   }
 
   .about-inner {
@@ -946,8 +1341,8 @@ ul {
     order: -1;
   }
 
-  .about-image img {
-    max-width: 100%;
+  .about-image .photo-frame {
+    max-width: 560px;
   }
 
   .hero-inner {
@@ -957,10 +1352,6 @@ ul {
   }
 
   .hero-desc {
-    margin: 0 auto;
-  }
-
-  .hero-tag {
     margin: 0 auto;
   }
 
@@ -993,8 +1384,12 @@ ul {
     display: flex;
   }
 
-  .services-grid {
-    grid-template-columns: 1fr;
+  .header-logo img {
+    height: 50px;
+  }
+
+  .service-card {
+    flex-basis: 100%;
   }
 
   .gallery-grid {
@@ -1031,15 +1426,26 @@ ul {
     min-height: unset;
   }
 
-  .hero-image img {
+  .photo-frame::before {
+    transform: translate(10px, 10px);
+  }
+
+  .photo-frame-left::before {
+    transform: translate(-10px, 10px);
+  }
+
+  .hero-image .photo-frame img {
     max-height: 55vw;
-    object-fit: cover;
   }
 
   .hero-inner {
-    padding: 40px 0 56px;
+    padding: 40px 0 72px;
     gap: 28px;
   }
+
+  .lightbox-prev { left: 8px; }
+  .lightbox-next { right: 8px; }
+  .lightbox-close { top: 12px; right: 12px; }
 }
 
 /* ---------- Responsive: Small Mobile (≤ 480px) ---------- */
@@ -1052,5 +1458,24 @@ ul {
   .btn {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* ---------- Vloeiend scrollen en minder beweging ---------- */
+/* Alleen vloeiend scrollen als de bezoeker dat niet uitgeschakeld heeft */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Wie in zijn systeem "minder beweging" aanzet, krijgt de site zonder animaties */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
